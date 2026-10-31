@@ -51,6 +51,12 @@ npm install
 npm run dev
 ```
 
+### Run from GitHub with Codespaces
+
+This repository includes a `.devcontainer` configuration that installs Python and Node dependencies, starts FastAPI and Vite, and forwards both ports. On GitHub, open the repository, choose **Code → Codespaces → Create codespace on main**, and wait for setup. Open the forwarded **KisanMitra Dashboard** port (5173); port 8000 exposes the API and `/docs`. The Vite development proxy routes API requests through the dashboard origin, which works with Codespaces forwarded URLs. Codespaces availability and usage limits depend on your GitHub account.
+
+This runs the development prototype inside a Codespace. GitHub Pages alone cannot run the FastAPI backend; a public production deployment needs a separate backend hosting service. Provider credentials are not included, and the sample weather/map layer remains **DEMO**.
+
 The frontend reads `VITE_API_BASE_URL` from `.env` and defaults to `http://127.0.0.1:8000`. API keys are only read by the backend and are never returned by the API.
 
 ## Provider configuration

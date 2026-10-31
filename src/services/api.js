@@ -1,4 +1,6 @@
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
+// An empty base uses Vite's same-origin /api proxy. Set VITE_API_BASE_URL only
+// when intentionally pointing at a separately hosted API.
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
 
 async function request(path) {
   let response;
@@ -7,7 +9,7 @@ async function request(path) {
       headers: { Accept: 'application/json' },
     });
   } catch {
-    throw new Error(`Could not reach the API at ${API_BASE_URL}. Start the FastAPI server and try again.`);
+    throw new Error(`Could not reach the ${API_BASE_URL || 'configured'} API. Start the FastAPI server and try again.`);
   }
 
   if (!response.ok) {
@@ -50,7 +52,7 @@ export async function getNowcast(location) {
       body: JSON.stringify(location),
     });
   } catch {
-    throw new Error(`Could not reach the API at ${API_BASE_URL}. Start the FastAPI server and try again.`);
+    throw new Error(`Could not reach the ${API_BASE_URL || 'configured'} API. Start the FastAPI server and try again.`);
   }
   if (!response.ok) throw new Error(`API request failed (${response.status} ${response.statusText}).`);
   return response.json();
