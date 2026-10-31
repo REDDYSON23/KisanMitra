@@ -1,0 +1,6 @@
+// Fictional, display-only prototype fixtures. These are never returned by the API.
+export const demoWeatherGrid = [
+  {id:'demo-hyd-01',label:'Hyderabad demo grid',latitude:17.385,longitude:78.4867,mode:'demo',temperatureC:28,humidityPct:78,windKmh:18,pressureHpa:1008,rainfallMm:10,thunderstorm:'DEMO risk: elevated',flashCount:3,lightning:'DEMO sample: 3 flashes in prior hour',stormDistanceKm:8.2,advisory:'DEMO: Check field drainage and protect harvested crops.',alert:'DEMO alert: Heavy rain example for dashboard preview.'},
+  {id:'demo-war-01',label:'Warangal demo grid',latitude:17.9689,longitude:79.5941,mode:'demo',temperatureC:30,humidityPct:72,windKmh:14,pressureHpa:1009,rainfallMm:6,thunderstorm:'DEMO risk: moderate',flashCount:1,lightning:'DEMO sample: 1 flash in prior hour',stormDistanceKm:22.5,advisory:'DEMO: Review field drainage before irrigation.',alert:'DEMO alert: Rain example for dashboard preview.'},
+  {id:'demo-niz-01',label:'Nizamabad demo grid',latitude:18.6725,longitude:78.0941,mode:'demo',temperatureC:29,humidityPct:75,windKmh:16,pressureHpa:1007,rainfallMm:8,thunderstorm:'DEMO risk: moderate',flashCount:2,lightning:'DEMO sample: 2 flashes in prior hour',stormDistanceKm:15.4,advisory:'DEMO: Secure equipment and monitor low-lying areas.',alert:'DEMO alert: Thunderstorm example for dashboard preview.'},
+];
