@@ -1,0 +1,134 @@
+.api-error,
+.api-feedback,
+.api-advisory {
+  margin: 7px 0;
+  padding: 7px 8px;
+  border-radius: 6px;
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+.api-error {
+  color: #9b3434;
+  background: #fff1f0;
+  border: 1px solid #f3d5d2;
+}
+
+.api-feedback {
+  color: #426888;
+  background: #f1f7fd;
+}
+
+.api-advisory {
+  color: #385c44;
+  background: #f0f8f0;
+  border: 1px solid #e0eee0;
+}
+
+.demo-label {
+  display: inline-block;
+  margin-left: 5px;
+  color: #93691d;
+  background: #fff4d9;
+  border-radius: 8px;
+  padding: 2px 5px;
+  font-size: 7px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.crop-card h4 {
+  margin: 12px 0 3px;
+  color: #72816f;
+  font-size: 8px;
+  font-weight: 600;
+}
+
+.status-dot.connected {
+  background: #20a66c;
+}
+
+.status-dot.loading {
+  background: #3187dc;
+  animation: api-pulse 1s ease-in-out infinite alternate;
+}
+
+.status-dot.error {
+  background: #d95454;
+}
+
+.source-name {
+  display: flex;
+  align-items: flex-start !important;
+}
+
+.source-name > span {
+  display: grid !important;
+  gap: 2px;
+}
+
+.source-name small {
+  font-size: 7px;
+  color: #8797a8;
+  line-height: 1.3;
+}
+
+.observation-card {
+  min-width: 0;
+}
+
+.observation-card .offline-tag {
+  flex-shrink: 0;
+  font-size: 7px;
+}
+
+.observation-meta {
+  display: grid;
+  gap: 6px;
+  margin: 9px 0;
+}
+
+.observation-meta span,
+.observation-values span {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: #75879a;
+  font-size: 8px;
+}
+
+.observation-meta b,
+.observation-values b {
+  color: #294967;
+  font-size: 8px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.observation-values {
+  display: grid;
+  gap: 5px;
+  border-top: 1px solid #edf1f5;
+  padding-top: 8px;
+  text-transform: capitalize;
+}
+
+.quality-line,
+.observation-feed {
+  margin: 8px 0 0;
+  padding: 7px 8px;
+  border-radius: 6px;
+  background: #f3f7fb;
+  color: #657b91;
+  font-size: 8px;
+  line-height: 1.45;
+}
+
+.observation-feed.error {
+  color: #9b3434;
+  background: #fff1f0;
+}
+
+@keyframes api-pulse {
+  to { opacity: .35; }
+}
