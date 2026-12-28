@@ -59,3 +59,14 @@ def test_met_mapping_precipitation_time():
     assert rows[0]["precipitation_mm"] is None
     assert rows[1]["precipitation_mm"]==2 and rows[2]["precipitation_mm"]==3
     assert all(r["source"]=="MET Norway Locationforecast" and r["data_kind"]=="forecast" for r in rows)
+
+
+def test_deployment_seed_is_cached_and_keeps_original_timestamp(tmp_path,monkeypatch):
+    monkeypatch.setenv("MARKET_DB_PATH",str(tmp_path/"market.db"))
+    monkeypatch.delenv("DATA_GOV_IN_API_KEY",raising=False)
+    with patch.object(m,"public_download",side_effect=OSError("unavailable")):
+        m.refresh("Telangana")
+    result=m.snapshot("Telangana")
+    assert result["status"]=="cached" and len(result["records"])==367
+    assert result["last_fetched_at"]!=result["last_checked_at"] and "not live" in result["error"]
+    assert all(r["arrival_date"]=="2026-12-28" for r in result["records"])

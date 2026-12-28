@@ -7,11 +7,11 @@ from contextlib import contextmanager
 from urllib.request import Request,urlopen
 from urllib.parse import urlencode,urlsplit,parse_qs
 import re,html,xml.etree.ElementTree as ET
-import sqlite3, json, os, time, math
+import sqlite3, json, os, time, math, gzip
 
 SOURCE="AGMARKNET / data.gov.in"
 URL="https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070"
-PORTAL="https://data.gov.in/resource/current-daily-price-various-commodities-various-markets-mandi"
+PORTAL="https://www.data.gov.in/resource/current-daily-price-various-commodities-various-markets-mandi"
 INTERVAL=3600
 LOCK=Lock()
 
@@ -100,6 +100,16 @@ def fetch_state(state,key):
     if not records:raise ValueError("No valid published prices received")
     return records
 
+def seed_if_empty(c,now):
+    """On a fresh instance with no retrieved data, retain a dated real snapshot."""
+    if c.execute("SELECT 1 FROM snapshots WHERE state!='__public__' AND fetched IS NOT NULL LIMIT 1").fetchone():return
+    path=Path(__file__).resolve().parents[1]/"model_artifacts"/"market_snapshot_2026-12-28.json.gz"
+    if not path.exists():return
+    with gzip.open(path,"rt",encoding="utf-8") as f:seed=json.load(f)
+    fetched=datetime.fromisoformat(seed["fetched_at"]).timestamp()
+    for state,rows in seed["groups"].items():
+        c.execute("INSERT OR REPLACE INTO snapshots VALUES(?,?,?,?,?)",(state,now,fetched,json.dumps(rows,separators=(",",":")),"Official download unavailable; showing the dated, verified deployment snapshot (not live)."))
+
 def refresh(state,now=None):
     now=time.time() if now is None else now
     key=os.getenv("DATA_GOV_IN_API_KEY","").strip()
@@ -118,6 +128,7 @@ def refresh(state,now=None):
             except (OSError,ValueError,TypeError,KeyError,ET.ParseError):
                 with db() as c:
                     c.execute("UPDATE snapshots SET checked=?,error=?",(now,"Official market download temporarily unavailable."))
+                    seed_if_empty(c,now)
                     c.execute("INSERT INTO snapshots VALUES(?,?,?,?,?) ON CONFLICT(state) DO UPDATE SET checked=excluded.checked,error=excluded.error",("__public__",now,None,"[]","Official market download temporarily unavailable."))
         return
     with LOCK:
