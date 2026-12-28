@@ -34,8 +34,8 @@ For Docker: `docker build -t kisanmitra . && docker run --rm -p 8000:8000 -v kis
 ## Scientific and launch limitations
 - The 24-hour forecast is a provider model forecast, **not** proprietary trained AI.
 - Forecast planning flags are heuristics, checked manually on saved farms. They are not official warnings, notifications, or verified agronomic recommendations.
-- Radar echo association is an experimental nearest-neighbor point match; it does not segment actual storm cells, predict motion or validate severity.
-- Evaluate the one-hour rainfall persistence, fitted training-mean and autoregression baselines against a real hourly, single-location CSV (`timestamp,rain_mm`, timezone-aware) with `cd backend && python -m app.services.baseline historical.csv`. No real training dataset has been supplied, and no skill scores are claimed.
+- Radar echo clustering, motion tracking and 15/30-minute extrapolation are implemented for canonical radar samples. An authorized live radar feed and independent validation are required.
+- The bundled Hyderabad-area ridge rainfall model was trained on real ERA5 reanalysis data with held-out 2025 metrics and persistence/climatology comparators. Operational accuracy is not established. See [RAINFALL_RADAR.md](RAINFALL_RADAR.md) for reproduction, limitations and radar feed configuration.
 - Farmer workspace labels support English/Telugu/Hindi; forecast notes, errors and legacy scientific pages remain English.
 - Account passwords are scrypt-hashed, tokens are random, hashed server-side, expiring, and revocable. HTTPS, rate-limit tuning, independent security review, account recovery, email verification, user deletion, monitoring and backups are required before public launch.
 - Market prices and official warning delivery, mobile-native/background push, satellite imagery and scientifically validated AI still need additional data and development.

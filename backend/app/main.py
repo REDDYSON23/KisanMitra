@@ -86,6 +86,8 @@ app.add_middleware(
 app.include_router(data_router)
 from app.api.farms import router as farm_router, Point, forecast_response, attempt
 app.include_router(farm_router)
+from app.api.rainfall import router as rainfall_router
+app.include_router(rainfall_router)
 
 @app.get("/", include_in_schema=False, response_class=HTMLResponse)
 def root():

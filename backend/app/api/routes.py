@@ -231,13 +231,21 @@ def get_observation_history(source_type: Literal["weather", "radar", "satellite"
     return {"source_type": source_type, "count": len(records), "records": records, "storage_status": "available"}
 
 @router.get("/storm-tracks")
-def storm_tracks():
+def storm_tracks(limit: int = Query(default=5000, ge=100, le=5000)):
     from app.services.storms import associate
     try:
-        records = repository.get_history("radar", 500)
-        rows = [RadarObservation.model_validate(r) for r in records]
+        records = repository.get_history("radar", limit)
+        rows = []
+        rejected = 0
+        for r in records:
+            try:
+                rows.append(RadarObservation.model_validate(r))
+            except ValueError:
+                rejected += 1
     except Exception:
+        logger.exception("Radar history unavailable")
         return {"mode":"unavailable","tracks":[],"message":"Radar history unavailable."}
     tracks = associate(rows)
-    return {"mode":"experimental" if tracks else "unavailable", "tracks":tracks,
-            "message":"Experimental radar echo association, not validated storm tracks or official warnings."}
+    return {"mode":"research" if tracks else "unavailable", "tracks":tracks,
+            "input_count":len(rows), "rejected_count":rejected, "history_limit_reached":len(records)==limit,
+            "message":"Radar reflectivity echo clusters, associated across recent frames. Projection assumes constant motion; no official warning or storm severity is inferred."}
