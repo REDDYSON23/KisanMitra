@@ -48,13 +48,13 @@ def password_hash(password, salt=None):
 def token_hash(token):
     return hashlib.sha256(token.encode()).hexdigest()
 
-def attempt(key):
+def attempt(key,limit=10):
     now = int(time.time())
     with db() as c:
         c.execute("BEGIN IMMEDIATE")
         c.execute("DELETE FROM attempts WHERE expires <= ?", (now,))
         row = c.execute("SELECT count FROM attempts WHERE key=?", (key,)).fetchone()
-        if row and row["count"] >= 10:
+        if row and row["count"] >= limit:
             raise HTTPException(429, "Too many attempts; try again in 15 minutes.")
         c.execute("INSERT INTO attempts VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1", (key, now+900))
 
@@ -153,7 +153,7 @@ def forecast_response(data):
 
 @router.post("/forecast")
 def point_forecast(data: Point, request: Request):
-    attempt("forecast:" + (request.client.host if request.client else "unknown"))
+    attempt("forecast:" + (request.client.host if request.client else "unknown"), limit=60)
     return forecast_response(data)
 
 @router.post("/farms/{farm_id}/check")

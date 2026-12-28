@@ -14,13 +14,15 @@ async function request(path, options = {}) {
       headers: { Accept: 'application/json', ...(options.headers || {}) },
     });
   } catch (error) {
-    throw new Error(error?.name === 'AbortError' ? 'API request timed out.' : `Could not reach the ${API_BASE_URL || 'configured'} API. Start the FastAPI server and try again.`);
+    throw new Error(error?.name === 'AbortError' ? 'The data source took too long to respond. Try again later.' : 'Could not reach the data service. Check your connection and retry.');
   } finally {
     clearTimeout(timeout);
   }
 
   if (!response.ok) {
-    throw new Error(`API request failed (${response.status} ${response.statusText}).`);
+    const error = new Error(response.status===429?'The source is busy. Wait a few minutes before retrying.':'The data service could not complete this request.');
+    error.status=response.status;
+    throw error;
   }
 
   return response.json();

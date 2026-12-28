@@ -13,6 +13,6 @@ test('nowcast posts JSON and surfaces HTTP failure',async()=>{
  const old=globalThis.fetch;
  try{
  globalThis.fetch=async(url,options)=>{assert.equal(url,'/api/v1/nowcast');assert.equal(options.method,'POST');assert.equal(JSON.parse(options.body).latitude,17);return {ok:false,status:503,statusText:'Unavailable'};};
- await assert.rejects(getNowcast({latitude:17,longitude:78}),/503/);
+ await assert.rejects(getNowcast({latitude:17,longitude:78}),error=>error.status===503 && /data service/.test(error.message));
  }finally{globalThis.fetch=old;}
 });

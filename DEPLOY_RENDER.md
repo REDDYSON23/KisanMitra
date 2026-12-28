@@ -58,3 +58,9 @@ See [RAINFALL_RADAR.md](RAINFALL_RADAR.md).
 - Radar, NWP source-specific failures, official alerts and independent model validation remain separate from general model weather forecasts.
 
 - If the public source is unavailable on a new server, the bundled verified 28 December 2026 Telangana and Andhra Pradesh snapshot is labeled cached, not live; original fetch time and arrival dates remain visible. Hourly refresh still attempts the official source. Configure a registered data.gov.in API key if the public endpoint is consistently inaccessible from hosting.
+
+## Farmer-first navigation and data readiness
+- Daily farming pages have independent forecast, crop, irrigation, market, saved-farm and report workflows. Specialist sources are grouped separately; their connection states do not imply a weather hazard or its absence.
+- Forecast requests are shared in memory for 10 minutes by location and crop; a failed refresh retains the prior result with an explicit retrieval timestamp. Login/register rate limits remain separate from forecast/search limits.
+- GFS metadata uses the provider’s verified ncep_gfs013 model-update endpoint. Provider-reported model initialization is not independently verified for each point.
+- Regional radar, satellite and lightning providers remain optional external integrations. Public IMD links are direct alternatives, not data feeds.

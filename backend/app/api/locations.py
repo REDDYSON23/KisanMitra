@@ -28,7 +28,7 @@ def lookup(query, bucket):
     return result
 @router.get("/search")
 def search(request:IncomingRequest,q:str=Query(min_length=2,max_length=100)):
-    attempt("location:"+(request.client.host if request.client else "unknown"))
+    attempt("location:"+(request.client.host if request.client else "unknown"),limit=30)
     try:return {"results":lookup(q.strip(),int(time.time()//3600)),"source":"Open-Meteo / GeoNames"}
     except (OSError,ValueError,KeyError,TypeError):raise HTTPException(503,"Place search temporarily unavailable; GPS is still available.") from None
 
@@ -57,6 +57,6 @@ def reverse_lookup(lat,lon,bucket):
 @router.get("/reverse")
 def reverse(request:IncomingRequest,latitude:float=Query(ge=-90,le=90),longitude:float=Query(ge=-180,le=180)):
     if os.getenv("REVERSE_GEOCODING","enabled")!="enabled":raise HTTPException(503,"Locality naming disabled.")
-    attempt("reverse:"+(request.client.host if request.client else "unknown"))
+    attempt("reverse:"+(request.client.host if request.client else "unknown"),limit=30)
     try:return reverse_lookup(round(latitude,2),round(longitude,2),int(time.time()//86400))
     except (OSError,ValueError,KeyError,TypeError):raise HTTPException(503,"GPS is available; locality name could not be resolved.") from None

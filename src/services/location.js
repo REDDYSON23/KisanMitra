@@ -1,14 +1,14 @@
 export function classifyLocationError(error) {
-  if (error?.code === 1) return 'Location permission was denied. You can continue with a saved or manually entered farm location.';
-  if (error?.code === 2) return 'GPS location is unavailable. Check device location services or enter coordinates manually.';
-  if (error?.code === 3) return 'Location request timed out. Try again or use manual coordinates.';
+  if (error?.code === 1) return 'Location permission was denied. Search for your village or use a saved place.';
+  if (error?.code === 2) return 'GPS location is unavailable. Check device location services or search for your village.';
+  if (error?.code === 3) return 'Location request timed out. Try again or search for your village.';
   return error?.message || 'Location could not be determined. Manual location remains available.';
 }
 
 export function getBrowserPosition(options = {}) {
   return new Promise((resolve, reject) => {
     if (!globalThis.navigator?.geolocation) {
-      reject(new Error('Browser geolocation is not available. Use HTTPS or localhost, or enter a location manually.'));
+      reject(new Error('Browser geolocation is not available. Search for your village instead.'));
       return;
     }
     navigator.geolocation.getCurrentPosition(resolve, reject, {
@@ -22,7 +22,7 @@ export function getBrowserPosition(options = {}) {
 
 export function watchBrowserPosition(onPosition, onError, options = {}) {
   if (!globalThis.navigator?.geolocation) {
-    onError?.(new Error('Browser geolocation is not available. Use HTTPS or localhost, or enter a location manually.'));
+    onError?.(new Error('Browser geolocation is not available. Search for your village instead.'));
     return () => {};
   }
   const watchId = navigator.geolocation.watchPosition(onPosition, onError, {

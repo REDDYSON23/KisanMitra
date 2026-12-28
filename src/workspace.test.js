@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import React from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {createServer} from 'vite';
+
+test('farmer routes render distinct workflows without repeating the overview or login',async()=>{
+ const original=Object.getOwnPropertyDescriptor(globalThis,'sessionStorage');
+ Object.defineProperty(globalThis,'sessionStorage',{configurable:true,value:{getItem:()=>null}});
+ let server;
+ try{
+  server=await createServer({server:{middlewareMode:true},appType:'custom'});
+  const {default:Farm}=await server.ssrLoadModule('/src/FarmWorkspace.jsx');
+  const expected={'Home':'Plan your day','Forecast & Timeline':'How to read your forecast','Farmer Advisory':'Plan field activities','Crop Management':'Add a farm','Irrigation Guide':'Rain and moisture check','Alerts & Notifications':'Saved planning flags','Community Reports':'Private field diary','Reports & Download':'Export your farm records','Live Weather Map':'Location on map'};
+  for(const [active,heading] of Object.entries(expected)){
+   const html=renderToStaticMarkup(React.createElement(Farm,{active,point:{},language:'en'}));
+   assert.ok(html.includes(heading),active+' must render '+heading);
+   if(active!=='Home')assert.ok(!html.includes('Plan your day'),active+' must not repeat the overview');
+   if(['Home','Forecast & Timeline','Farmer Advisory','Irrigation Guide','Live Weather Map'].includes(active))assert.ok(!html.includes('Password (10+ characters)'),active+' should not require a sign-in form');
+  }
+ }finally{await server?.close();if(original)Object.defineProperty(globalThis,'sessionStorage',original);else delete globalThis.sessionStorage;}
+});
