@@ -39,3 +39,13 @@ For Docker: `docker build -t kisanmitra . && docker run --rm -p 8000:8000 -v kis
 - Farmer workspace labels support English/Telugu/Hindi; forecast notes, errors and legacy scientific pages remain English.
 - Account passwords are scrypt-hashed, tokens are random, hashed server-side, expiring, and revocable. HTTPS, rate-limit tuning, independent security review, account recovery, email verification, user deletion, monitoring and backups are required before public launch.
 - Market prices and official warning delivery, mobile-native/background push, satellite imagery and scientifically validated AI still need additional data and development.
+
+### Optional free US radar research feed
+For the research demo only, set `RADAR_PROVIDER=iem_nexrad_research`,
+`IEM_RADAR_BOUNDS=37.0,38.2,-86.0,-84.8` and
+`INGEST_RADAR_INTERVAL_SECONDS=300` in Render. No radar key is needed.
+This is US-only NEXRAD/IEM coverage; keep it disabled for India. The
+Indian deployment can use an authorized canonical `RADAR_API_URL` as before.
+Free Render instances sleep and lose local data, so continuous radar
+collection or reliable alerts are not supported on the free tier alone.
+See [RAINFALL_RADAR.md](RAINFALL_RADAR.md).

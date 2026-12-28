@@ -248,4 +248,5 @@ def storm_tracks(limit: int = Query(default=5000, ge=100, le=5000)):
     tracks = associate(rows)
     return {"mode":"research" if tracks else "unavailable", "tracks":tracks,
             "input_count":len(rows), "rejected_count":rejected, "history_limit_reached":len(records)==limit,
+            "provider_name":registry.get("radar").metadata.provider_name, "coverage":registry.get("radar").metadata.geographic_coverage,
             "message":"Radar reflectivity echo clusters, associated across recent frames. Projection assumes constant motion; no official warning or storm severity is inferred."}

@@ -1,0 +1,95 @@
+{
+  "source": "Iowa Environmental Mesonet NEXRAD N0R, United States only",
+  "bounds": [
+    38.8,
+    40.0,
+    -88.4,
+    -87.2
+  ],
+  "world_file": "https://mesonet.agron.iastate.edu/data/gis/images/4326/USCOMP/n0r_0.wld",
+  "world_sha256": "3f15305322afa828e64fda5f1498301a09b14227ae06f1a23ee2f261c7ebcf9b",
+  "frames": [
+    {
+      "slot": "2025-05-16T22:00:00+00:00",
+      "generation_time": "2025-05-16T21:59:04+00:00",
+      "url": "https://mesonet.agron.iastate.edu/archive/data/2025/05/16/GIS/uscomp/n0r_202505162200.png",
+      "sha256": "0fe099d9b7e618da3664029eb342e746cf1ca4e4422b4b9b35ed396a92b8a45d",
+      "samples": 961,
+      "strong_echo_samples": 162
+    },
+    {
+      "slot": "2025-05-16T22:05:00+00:00",
+      "generation_time": "2025-05-16T22:04:04+00:00",
+      "url": "https://mesonet.agron.iastate.edu/archive/data/2025/05/16/GIS/uscomp/n0r_202505162205.png",
+      "sha256": "afd03f02014b9bef29b802beadce86295fb35abbaca2b7ff813d7ce6ed9141b9",
+      "samples": 961,
+      "strong_echo_samples": 183
+    },
+    {
+      "slot": "2025-05-16T22:10:00+00:00",
+      "generation_time": "2025-05-16T22:09:04+00:00",
+      "url": "https://mesonet.agron.iastate.edu/archive/data/2025/05/16/GIS/uscomp/n0r_202505162210.png",
+      "sha256": "46b0cd153969a2a282fc43ddd72ce5edbdbaaee7038f350e4b40a9e0ef4f89ff",
+      "samples": 961,
+      "strong_echo_samples": 149
+    },
+    {
+      "slot": "2025-05-16T22:15:00+00:00",
+      "generation_time": "2025-05-16T22:14:04+00:00",
+      "url": "https://mesonet.agron.iastate.edu/archive/data/2025/05/16/GIS/uscomp/n0r_202505162215.png",
+      "sha256": "2f609863a70baeb19d1971dda69567bb9837c3db824fea3fe6fab9c3edca4f75",
+      "samples": 961,
+      "strong_echo_samples": 127
+    },
+    {
+      "slot": "2025-05-16T22:20:00+00:00",
+      "generation_time": "2025-05-16T22:19:04+00:00",
+      "url": "https://mesonet.agron.iastate.edu/archive/data/2025/05/16/GIS/uscomp/n0r_202505162220.png",
+      "sha256": "62d82672579493a8fc3e90db2899f7032b3fae676115c2448db923262bf0b6f8",
+      "samples": 961,
+      "strong_echo_samples": 73
+    },
+    {
+      "slot": "2025-05-16T22:25:00+00:00",
+      "generation_time": "2025-05-16T22:24:04+00:00",
+      "url": "https://mesonet.agron.iastate.edu/archive/data/2025/05/16/GIS/uscomp/n0r_202505162225.png",
+      "sha256": "4557072951d60327b6a84591a1a69df922eb9da101d62ed9628806ee4ef5113d",
+      "samples": 961,
+      "strong_echo_samples": 68
+    },
+    {
+      "slot": "2025-05-16T22:30:00+00:00",
+      "generation_time": "2025-05-16T22:29:05+00:00",
+      "url": "https://mesonet.agron.iastate.edu/archive/data/2025/05/16/GIS/uscomp/n0r_202505162230.png",
+      "sha256": "3b8ae89ea6323c5b1d60182d3749dde38839faf466faf242542d7f19c279c250",
+      "samples": 961,
+      "strong_echo_samples": 68
+    },
+    {
+      "slot": "2025-05-16T22:35:00+00:00",
+      "generation_time": "2025-05-16T22:34:04+00:00",
+      "url": "https://mesonet.agron.iastate.edu/archive/data/2025/05/16/GIS/uscomp/n0r_202505162235.png",
+      "sha256": "3bbddeb25d93bf76a22073324407276dab9dd514f56ff44fac50ed30cddfea09",
+      "samples": 961,
+      "strong_echo_samples": 76
+    }
+  ],
+  "evaluation": {
+    "15": {
+      "candidate_tracks": 36,
+      "matched": 17,
+      "unmatched": 19,
+      "mean_centroid_error_km": 19.307,
+      "stationary_mean_centroid_error_km": 12.711
+    },
+    "30": {
+      "candidate_tracks": 11,
+      "matched": 6,
+      "unmatched": 5,
+      "mean_centroid_error_km": 34.966,
+      "stationary_mean_centroid_error_km": 21.474
+    }
+  },
+  "operationally_validated": false,
+  "notice": "Research comparison against later mosaic centroids; approximate matches, fixed selected case, not independent cell labels or Indian validation."
+}
