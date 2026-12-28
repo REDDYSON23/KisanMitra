@@ -61,7 +61,7 @@ class ResilientWeatherProvider(ProviderAdapter):
         with _lock:
             now=time.time()
             if key in _cache and _cache[key][0]>now:
-                _cache.move_to_end(key);return _cache[key][1]
+                _cache.move_to_end(key);return self._cached(key,"provider_cache")
             if now>=_primary_backoff:
                 try:
                     rows=OpenMeteoWeatherProvider(lat,lon,timeout=6).fetch_records()
@@ -69,7 +69,10 @@ class ResilientWeatherProvider(ProviderAdapter):
                 except (ProviderConnectionError,ValueError,TypeError,KeyError):
                     _primary_backoff=now+600
                     logger.warning("Primary forecast unavailable; using independently sourced MET Norway fallback.")
-            if now<_met_backoff:raise ProviderConnectionError("Weather providers temporarily unavailable.")
+            if now<_met_backoff:
+                stale=self._stale(key,now)
+                if stale:return stale
+                raise ProviderConnectionError("Weather providers temporarily unavailable.")
             try:
                 req=Request(URL+"?"+urlencode({"lat":lat,"lon":lon}),headers={"User-Agent":AGENT,"Accept":"application/json"})
                 with urlopen(req,timeout=10) as response:
@@ -78,11 +81,21 @@ class ResilientWeatherProvider(ProviderAdapter):
                     expiry=response.headers.get("Expires")
                 rows=mapped(json.loads(data),lat,lon)
                 expires=parsedate_to_datetime(expiry).timestamp() if expiry else now+1800
-                self._save(key,max(now+900,expires),rows);return rows
+                self._save(key,min(now+3600,max(now+900,expires)),rows);return rows
             except (OSError,ValueError,TypeError,KeyError,IndexError) as exc:
                 _met_backoff=now+300
+                stale=self._stale(key,now)
+                if stale:return stale
                 raise ProviderConnectionError("Both weather forecast providers unavailable.") from exc
+    def _cached(self,key,status):
+        return [{**r,"provider_cache_status":status} for r in _cache[key][1]]
+    def _stale(self,key,now):
+        if key in _cache and now-_cache[key][2]<=7200:
+            return self._cached(key,"stale_fallback")
+        return None
     def _save(self,key,expiry,rows):
-        _cache[key]=(expiry,rows);_cache.move_to_end(key)
+        stamp=time.time()
+        for r in rows:r.update(provider_retrieved_at=datetime.fromtimestamp(stamp,timezone.utc).isoformat(),provider_cache_status="available")
+        _cache[key]=(expiry,rows,stamp);_cache.move_to_end(key)
         while len(_cache)>128:_cache.popitem(last=False)
     def test_connection(self):self.fetch_records()

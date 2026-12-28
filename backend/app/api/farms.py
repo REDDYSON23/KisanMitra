@@ -30,11 +30,18 @@ def db():
         conn.executescript("""
         CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL, password TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL);
-        CREATE TABLE IF NOT EXISTS farms(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL, latitude REAL NOT NULL, longitude REAL NOT NULL, crop TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS farms(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL, latitude REAL NOT NULL, longitude REAL NOT NULL, crop TEXT NOT NULL, location_label TEXT NOT NULL DEFAULT '', crop_stage TEXT NOT NULL DEFAULT 'unknown', area_acres REAL);
         CREATE TABLE IF NOT EXISTS reports(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, description TEXT NOT NULL, created_at TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS alerts(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, farm_id INTEGER NOT NULL REFERENCES farms(id) ON DELETE CASCADE, kind TEXT NOT NULL, valid_day TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(farm_id,kind,valid_day));
         CREATE TABLE IF NOT EXISTS attempts(key TEXT PRIMARY KEY, count INTEGER NOT NULL, expires INTEGER NOT NULL);
         """)
+        columns={r["name"] for r in conn.execute("PRAGMA table_info(farms)")}
+        for name,definition in (("location_label","TEXT NOT NULL DEFAULT ''"),("crop_stage","TEXT NOT NULL DEFAULT 'unknown'"),("area_acres","REAL")):
+            if name not in columns:
+                try:conn.execute(f"ALTER TABLE farms ADD COLUMN {name} {definition}")
+                except sqlite3.OperationalError:
+                    if name not in {r["name"] for r in conn.execute("PRAGMA table_info(farms)")}:raise
+        conn.commit()
         yield conn
         conn.commit()
     finally:
@@ -80,6 +87,10 @@ class Point(BaseModel):
 
 class Farm(Point):
     name: str = Field(min_length=1, max_length=100)
+    location_label: str = Field(default="",max_length=200)
+    crop_stage: Literal["unknown","seedling","vegetative","flowering","harvest"] = "unknown"
+    area_acres: float | None = Field(default=None,gt=0,le=100000)
+
 
 class Report(BaseModel):
     description: str = Field(min_length=3, max_length=1000)
@@ -124,15 +135,23 @@ def me(account=Depends(user)):
 @router.get("/farms")
 def farms(account=Depends(user)):
     with db() as c:
-        return [dict(r) for r in c.execute("SELECT id,name,latitude,longitude,crop FROM farms WHERE user_id=? ORDER BY id", (account["id"],))]
+        return [dict(r) for r in c.execute("SELECT id,name,latitude,longitude,crop,location_label,crop_stage,area_acres FROM farms WHERE user_id=? ORDER BY id", (account["id"],))]
 
 @router.post("/farms", status_code=201)
 def add_farm(data: Farm, account=Depends(user)):
     with db() as c:
         if c.execute("SELECT count(*) FROM farms WHERE user_id=?", (account["id"],)).fetchone()[0] >= 30:
             raise HTTPException(409, "Farm limit reached.")
-        cur = c.execute("INSERT INTO farms(user_id,name,latitude,longitude,crop) VALUES(?,?,?,?,?)", (account["id"],data.name,data.latitude,data.longitude,data.crop))
+        cur = c.execute("INSERT INTO farms(user_id,name,latitude,longitude,crop,location_label,crop_stage,area_acres) VALUES(?,?,?,?,?,?,?,?)", (account["id"],data.name,data.latitude,data.longitude,data.crop,data.location_label,data.crop_stage,data.area_acres))
         return {"id":cur.lastrowid, **data.model_dump()}
+
+@router.put("/farms/{farm_id}")
+def update_farm(farm_id:int,data:Farm,account=Depends(user)):
+    with db() as c:
+        if not c.execute("UPDATE farms SET name=?,latitude=?,longitude=?,crop=?,location_label=?,crop_stage=?,area_acres=? WHERE id=? AND user_id=?",
+            (data.name,data.latitude,data.longitude,data.crop,data.location_label,data.crop_stage,data.area_acres,farm_id,account["id"])).rowcount:
+            raise HTTPException(404,"Farm not found.")
+    return {"id":farm_id,**data.model_dump()}
 
 @router.delete("/farms/{farm_id}", status_code=204)
 def delete_farm(farm_id:int, account=Depends(user)):
@@ -149,7 +168,7 @@ def forecast_response(data):
     if not rows:
         raise HTTPException(503, "No usable future forecast received.")
     return {"source":rows[0].get("source","Provider model forecast"), "kind":"provider_model_forecast", "issued_at":datetime.now(timezone.utc).isoformat(),
-            "rows": rows, "planning": planning(rows,data.crop), "notice":"Experimental planning thresholds; not official warnings or validated agronomic advice."}
+            "source_retrieved_at":rows[0].get("provider_retrieved_at"), "data_status":rows[0].get("provider_cache_status") or "available", "rows": rows, "planning": planning(rows,data.crop), "notice":"Experimental planning thresholds; not official warnings or validated agronomic advice."}
 
 @router.post("/forecast")
 def point_forecast(data: Point, request: Request):
@@ -165,7 +184,7 @@ def check_farm(farm_id:int, account=Depends(user)):
         raise HTTPException(404, "Farm not found.")
     result=forecast_response(Point(**dict(row)))
     with db() as c:
-        for kind in result["planning"]["flags"]:
+        for kind in (result["planning"]["flags"] if result["data_status"]!="stale_fallback" else []):
             stamp=result["issued_at"]
             c.execute("INSERT OR IGNORE INTO alerts(user_id,farm_id,kind,valid_day,created_at) VALUES(?,?,?,?,?)", (account["id"],farm_id,kind,stamp[:10],stamp))
     return result

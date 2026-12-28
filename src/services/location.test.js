@@ -62,3 +62,12 @@ test('saved farms can be searched and updated by stable identifier', () => {
   assert.deepEqual(searchSavedFarms([first,second],'medchal'),[first]);
   assert.deepEqual(upsertSavedFarm([first],{...first,label:'Dundigal farm'}),[{...first,label:'Dundigal farm'}]);
 });
+
+test('smart GPS retries timeout, but never prompts again after denial',async()=>{
+ const {getSmartPosition,distanceMeters}=await import('./location.js');
+ let attempts=0;
+ const pos=await getSmartPosition(true,async opts=>{attempts++;if(attempts===1)throw {code:3};assert.equal(opts.enableHighAccuracy,false);return {coords:{latitude:18,longitude:79}}});
+ assert.equal(pos.coords.latitude,18);assert.equal(attempts,2);
+ attempts=0;await assert.rejects(getSmartPosition(false,async()=>{attempts++;throw {code:1}}));assert.equal(attempts,1);
+ assert.ok(distanceMeters({latitude:18,longitude:79},{latitude:18.01,longitude:79})>1000);
+});

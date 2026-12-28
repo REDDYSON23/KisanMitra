@@ -21,7 +21,7 @@ def planning(rows, crop):
     rain = [r["precipitation_mm"] for r in rows if r.get("precipitation_mm") is not None]
     wind = [r["wind_speed_m_s"] for r in rows if r.get("wind_speed_m_s") is not None]
     result = {"crop": crop, "rain_mm": round(sum(rain), 2) if rain else None,
-              "max_wind_kmh": round(max(wind)*3.6, 1) if wind else None, "flags": [], "items": []}
+              "max_wind_kmh": round(max(wind)*3.6, 1) if wind else None, "forecast_hours":len(rows), "rain_hours":len(rain), "flags": [], "items": []}
     if not rows:
         result["items"].append("No forecast available. Check local official weather information before field work.")
         return result

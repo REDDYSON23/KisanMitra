@@ -61,3 +61,21 @@ export function searchSavedFarms(farms, query) {
   if (!normalized) return farms;
   return farms.filter(farm => `${farm.label || ''} ${farm.village || ''} ${farm.mandal || ''} ${farm.district || ''} ${farm.state || ''}`.toLowerCase().includes(normalized));
 }
+
+export function distanceMeters(a,b){
+ if(![a?.latitude,a?.longitude,b?.latitude,b?.longitude].every(Number.isFinite))return Infinity;
+ const rad=x=>x*Math.PI/180;
+ const h=Math.sin(rad(b.latitude-a.latitude)/2)**2+Math.cos(rad(a.latitude))*Math.cos(rad(b.latitude))*Math.sin(rad(b.longitude-a.longitude)/2)**2;
+ return 6371000*2*Math.asin(Math.min(1,Math.sqrt(h)));
+}
+
+export async function getSmartPosition(fresh=false,get=getBrowserPosition){
+ try{
+  return await get({enableHighAccuracy:fresh,maximumAge:fresh?0:60000,timeout:fresh?15000:8000});
+ }catch(error){
+  if(error?.code===1)throw error;
+  // Retry only unavailable/timeout errors, never a denied permission.
+  if(error?.code===2||error?.code===3)return get({enableHighAccuracy:!fresh,maximumAge:60000,timeout:12000});
+  throw error;
+ }
+}

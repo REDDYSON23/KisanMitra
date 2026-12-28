@@ -73,3 +73,37 @@ def test_saved_check_and_persisted_alert_dedup(tmp_path,monkeypatch):
     r=api_request("POST","/api/v1/farm/login",json={"email":"farmer@example.org","password":"a-long-password"})
     assert r.status_code==200
     assert len(api_request("GET","/api/v1/farm/reports",headers={"Authorization":"Bearer "+r.json()["token"]}).json())==1
+
+def test_farm_update_and_validation(tmp_path,monkeypatch):
+    monkeypatch.setenv("FARM_DB_PATH",str(tmp_path/"farms.db"))
+    def account(email):
+        r=api_request("POST","/api/v1/farm/register",json={"email":email,"password":"a-long-password"})
+        return {"Authorization":"Bearer "+r.json()["token"]}
+    a=account("owner@example.org"); b=account("other@example.org")
+    payload={"name":"North field","latitude":18,"longitude":79,"crop":"paddy","crop_stage":"seedling","area_acres":2.5,"location_label":"Warangal"}
+    created=api_request("POST","/api/v1/farm/farms",headers=a,json=payload)
+    assert created.status_code==201,created.text
+    path="/api/v1/farm/farms/"+str(created.json()["id"])
+    updated={**payload,"name":"South field","crop":"maize","crop_stage":"flowering","area_acres":3}
+    assert api_request("PUT",path,headers=b,json=updated).status_code==404
+    r=api_request("PUT",path,headers=a,json=updated)
+    assert r.status_code==200,r.text
+    assert r.json()["crop_stage"]=="flowering"
+    assert api_request("GET","/api/v1/farm/farms",headers=a).json()[0]["area_acres"]==3
+    assert api_request("PUT",path,headers=a,json={**updated,"area_acres":-1}).status_code==422
+    assert api_request("PUT",path,headers=a,json={**updated,"crop_stage":"invalid"}).status_code==422
+
+def test_provider_cache_preserves_source_timestamp():
+    from app.providers import met_forecast as m
+    p=m.ResilientWeatherProvider(18,79)
+    key=(18.123,79.123)
+    rows=[{"source":"fixture"}]
+    with m._lock:
+        try:
+            p._save(key,m.time.time()+1800,rows)
+            stamp=rows[0]["provider_retrieved_at"]
+            assert p._cached(key,"provider_cache")[0]["provider_retrieved_at"]==stamp
+            assert p._stale(key,m.time.time()+3600)[0]["provider_cache_status"]=="stale_fallback"
+            assert p._stale(key,m.time.time()+7300) is None
+        finally:
+            m._cache.pop(key,None)
