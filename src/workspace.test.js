@@ -22,5 +22,13 @@ test('farmer routes render distinct workflows without repeating the overview or 
   const farms=renderToStaticMarkup(React.createElement(MyFarms));
   for(const heading of ['Every field. One dashboard.','Add a farm','Weather for this farm','Stored in this browser only'])assert.ok(farms.includes(heading),heading);
   assert.ok(!farms.includes('Password (10+ characters)'));
+  const {default:Storm}=await server.ssrLoadModule('/src/StormWorkspace.jsx');
+  const storm=renderToStaticMarkup(React.createElement(Storm));
+  assert.match(storm,/Recent radar playback/);assert.match(storm,/Reported severe storms worldwide/);
+  const {default:Technical}=await server.ssrLoadModule('/src/TechnicalWorkspace.jsx');
+  for(const [active,title] of Object.entries({'Multi-Radar':'Radar explorer','Satellite Data':'IMD satellite imagery','Lightning Data':'Official lightning information','NWP Model Data':'Location-aware hourly model output','Expert Analysis':'Research workflow','Data Sources':'Public weather integrations'})){
+   const markup=renderToStaticMarkup(React.createElement(Technical,{active,point:{},choose:()=>{}}));assert.ok(markup.includes(title),active);
+  }
+  const {default:Rainfall}=await server.ssrLoadModule('/src/RainfallWorkspace.jsx');assert.match(renderToStaticMarkup(React.createElement(Rainfall)),/Next three forecast hours/);
  }finally{await server?.close();if(original)Object.defineProperty(globalThis,'sessionStorage',original);else delete globalThis.sessionStorage;}
 });

@@ -87,7 +87,7 @@ app = FastAPI(title="KisanMitra AI API", version="0.1.0", description="Provider 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_headers=["*"],
 )
 app.include_router(data_router)
@@ -99,6 +99,8 @@ from app.api.locations import router as locations_router
 from app.api.market import router as market_router
 app.include_router(locations_router)
 app.include_router(market_router)
+from app.api.live_weather import router as live_weather_router
+app.include_router(live_weather_router)
 
 @app.get("/", include_in_schema=False, response_class=HTMLResponse)
 def root():
