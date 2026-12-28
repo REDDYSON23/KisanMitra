@@ -17,7 +17,7 @@ from app.providers.base import ProviderConnectionError, ProviderNotConfigured
 
 router = APIRouter(prefix="/api/v1/farm", tags=["farmer workspace"])
 bearer = HTTPBearer(auto_error=False)
-Crop = Literal["paddy", "cotton", "maize", "chilli"]
+Crop = Literal["paddy", "maize", "wheat", "jowar", "bajra", "ragi", "millets", "cotton", "sugarcane", "groundnut", "soybean", "sesame", "sunflower", "mustard", "castor", "redgram", "bengalgram", "blackgram", "greengram", "cowpea", "chilli", "turmeric", "ginger", "coriander", "tomato", "onion", "potato", "brinjal", "okra", "cabbage", "cauliflower", "gourds", "leafy", "banana", "mango", "citrus", "coconut", "watermelon", "other"]
 
 @contextmanager
 def db():

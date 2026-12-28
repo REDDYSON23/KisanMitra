@@ -22,6 +22,10 @@ test('farmer routes render distinct workflows without repeating the overview or 
   const farms=renderToStaticMarkup(React.createElement(MyFarms));
   for(const heading of ['Every field. One dashboard.','Add a farm','Weather for this farm','Stored in this browser only'])assert.ok(farms.includes(heading),heading);
   assert.ok(!farms.includes('Password (10+ characters)'));
+  assert.match(farms,/Mandi prices/);assert.match(farms,/All commodities/);
+  const advice=renderToStaticMarkup(React.createElement(Farm,{active:'Farmer Advisory',point:{},language:'en',initialCrop:'tomato',initialStage:'flowering'}));
+  for(const label of ['Choose your crop','Field checklist','Weather-based planning','Mandi prices','Tomato prices','Recorded crop stage: Flowering'])assert.ok(advice.includes(label),label);
+  assert.ok(!advice.includes('Published government prices'),'unloaded price data must not be represented as available');
   const {default:Storm}=await server.ssrLoadModule('/src/StormWorkspace.jsx');
   const storm=renderToStaticMarkup(React.createElement(Storm));
   assert.match(storm,/Recent radar playback/);assert.match(storm,/Reported severe storms worldwide/);

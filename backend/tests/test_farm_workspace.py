@@ -107,3 +107,28 @@ def test_provider_cache_preserves_source_timestamp():
             assert p._stale(key,m.time.time()+7300) is None
         finally:
             m._cache.pop(key,None)
+
+def test_expanded_farm_crop_catalog_and_generic_planning(tmp_path,monkeypatch):
+    from pathlib import Path
+    from typing import get_args
+    import re
+    from app.api.farms import Crop, Point
+    monkeypatch.setenv("FARM_DB_PATH",str(tmp_path/"farms.db"))
+    frontend=(Path(__file__).resolve().parents[2]/"src/data/farmCrops.js").read_text()
+    crop_ids=set(re.findall(r"^ (\w+):crop\(",frontend,re.M))
+    assert crop_ids==set(get_args(Crop)) and len(crop_ids)==39
+    for crop in crop_ids:
+        assert Point(latitude=17,longitude=78,crop=crop).crop==crop
+    r=api_request("POST","/api/v1/farm/register",json={"email":"crop-owner@example.org","password":"a-long-password"})
+    h={"Authorization":"Bearer "+r.json()["token"]}
+    data={"name":"Vegetable field","latitude":17,"longitude":78,"crop":"tomato","crop_stage":"flowering","area_acres":1.5}
+    saved=api_request("POST","/api/v1/farm/farms",headers=h,json=data)
+    assert saved.status_code==201,saved.text
+    assert api_request("GET","/api/v1/farm/farms",headers=h).json()[0]["crop"]=="tomato"
+    assert api_request("PUT",f"/api/v1/farm/farms/{saved.json()['id']}",headers=h,json={**data,"crop":"other"}).status_code==200
+    with patch("app.api.farms.forecast",return_value=[{"precipitation_mm":12,"wind_speed_m_s":9}]):
+        response=api_request("POST","/api/v1/farm/forecast",json={"latitude":17,"longitude":78,"crop":"tomato"})
+        assert response.status_code==200
+        assert response.json()["planning"]["crop"]=="tomato"
+        assert response.json()["planning"]["flags"]==["rain","wind"]
+    assert api_request("POST","/api/v1/farm/farms",headers=h,json={**data,"crop":"invalid"}).status_code==422
