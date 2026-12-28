@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "method": "direct multi-horizon ridge regression",
+  "features": [
+    "last_mm",
+    "avg_3h_mm",
+    "avg_6h_mm",
+    "avg_24h_mm",
+    "hour_sin",
+    "hour_cos"
+  ],
+  "feature_means": [
+    0.12414659207672109,
+    0.12414659207672109,
+    0.12414659207672109,
+    0.12414659207672109,
+    6.890665493699699e-05,
+    -8.980090107158161e-05
+  ],
+  "feature_scales": [
+    0.6492368635982472,
+    0.6059446910223096,
+    0.5595423227874468,
+    0.4237462627746536,
+    0.7071168689031391,
+    0.7070966842662266
+  ],
+  "weights": {
+    "1": [
+      0.1241465920767211,
+      0.5590211036049262,
+      0.010357391575233016,
+      -0.04771166465866525,
+      0.04057180017997106,
+      0.0005533935919878075,
+      -0.00046716031010019546
+    ],
+    "2": [
+      0.1241465920767211,
+      0.4791750206191553,
+      -0.0005028113149504006,
+      -0.06533515874112947,
+      0.07346083296693146,
+      0.0011384322128510098,
+      -0.0006956077364602939
+    ],
+    "3": [
+      0.1241465920767211,
+      0.42844262226938534,
+      -0.06060012989964927,
+      -0.038659004021195265,
+      0.09472618837414862,
+      0.0017152616715797506,
+      -0.0006909015675235775
+    ]
+  },
+  "dataset": {
+    "source": "Open-Meteo ERA5 reanalysis",
+    "request": {
+      "latitude": 17.4,
+      "longitude": 78.5,
+      "start_date": "2023-01-01",
+      "end_date": "2025-12-31",
+      "hourly": "precipitation",
+      "timezone": "GMT",
+      "models": "era5"
+    },
+    "grid_latitude": 17.5,
+    "grid_longitude": 78.5,
+    "first_hour": "2023-01-01T00:00:00+00:00",
+    "last_hour": "2025-12-31T23:00:00+00:00",
+    "hourly_rows": 26304,
+    "sha256": "874aedc47d02ae6e74bd21ecd143f975ff632c2432de9ed944c2a35199671086"
+  },
+  "train_samples": 17518,
+  "test_samples": 8758,
+  "test_start": "2025-01-01T00:00:00+00:00",
+  "evaluation": {
+    "1": {
+      "ridge": {
+        "mae_mm": 0.095083,
+        "rmse_mm": 0.36342,
+        "wet_hour_csi": 0.677516,
+        "wet_hours": 1739,
+        "samples": 8758
+      },
+      "persistence": {
+        "mae_mm": 0.087303,
+        "rmse_mm": 0.382519,
+        "wet_hour_csi": 0.699072,
+        "wet_hours": 1739,
+        "samples": 8758
+      },
+      "climatology": {
+        "mae_mm": 0.219342,
+        "rmse_mm": 0.599447,
+        "wet_hour_csi": 0.198561,
+        "wet_hours": 1739,
+        "samples": 8758
+      }
+    },
+    "2": {
+      "ridge": {
+        "mae_mm": 0.130944,
+        "rmse_mm": 0.453551,
+        "wet_hour_csi": 0.576746,
+        "wet_hours": 1739,
+        "samples": 8758
+      },
+      "persistence": {
+        "mae_mm": 0.122813,
+        "rmse_mm": 0.499321,
+        "wet_hour_csi": 0.581628,
+        "wet_hours": 1739,
+        "samples": 8758
+      },
+      "climatology": {
+        "mae_mm": 0.219342,
+        "rmse_mm": 0.599447,
+        "wet_hour_csi": 0.198561,
+        "wet_hours": 1739,
+        "samples": 8758
+      }
+    },
+    "3": {
+      "ridge": {
+        "mae_mm": 0.150219,
+        "rmse_mm": 0.496445,
+        "wet_hour_csi": 0.537764,
+        "wet_hours": 1739,
+        "samples": 8758
+      },
+      "persistence": {
+        "mae_mm": 0.143891,
+        "rmse_mm": 0.566266,
+        "wet_hour_csi": 0.528791,
+        "wet_hours": 1739,
+        "samples": 8758
+      },
+      "climatology": {
+        "mae_mm": 0.219342,
+        "rmse_mm": 0.599447,
+        "wet_hour_csi": 0.198561,
+        "wet_hours": 1739,
+        "samples": 8758
+      }
+    }
+  },
+  "operationally_validated": false
+}

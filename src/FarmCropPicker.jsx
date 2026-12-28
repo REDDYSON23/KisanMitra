@@ -1,0 +1,9 @@
+import React,{useState} from 'react';
+import {CheckCircle2,Search} from 'lucide-react';
+import CropVisual,{CROPS} from './CropVisual';
+import {cropFilter,cropName} from './data/farmCrops';
+export default function FarmCropPicker({value,onChange,language='en'}){
+ const [group,setGroup]=useState('All'),[query,setQuery]=useState(''),[expanded,setExpanded]=useState(false);
+ const items=cropFilter(query,group),featured=['paddy','cotton','maize','chilli','groundnut','redgram','tomato','turmeric'],visible=expanded||query||group!=='All'?items:featured.map(k=>[k,CROPS[k]]);
+ return <fieldset className="fa-crop-picker"><legend>{language==='te'?'మీ పంటను ఎంచుకోండి':language==='hi'?'अपनी फसल चुनें':'Choose your crop'} <span className="fa-selected-crop">{cropName(value,language)}</span></legend><div className="fa-crop-controls"><label><Search size={16}/><input type="search" aria-label="Search crops" placeholder="Search crop / పంట / फसल" value={query} onChange={e=>setQuery(e.target.value)}/></label><label><span className="fa-small-label">Crop group</span><select value={group} onChange={e=>setGroup(e.target.value)}>{['All',...new Set(Object.values(CROPS).map(c=>c.group))].map(g=><option key={g}>{g}</option>)}</select></label></div><div className="fa-crop-grid">{visible.map(([k,c])=><button key={k} type="button" aria-pressed={value===k} onClick={()=>onChange(k)}><CropVisual crop={k} small/><strong>{cropName(k,language)}</strong><small>{language==='en'?c.telugu:c.label}</small>{value===k&&<CheckCircle2 size={19} className="fa-crop-check"/>}</button>)}</div>{!visible.length&&<p>No matching crops. Try another search or choose All.</p>}{!query&&group==='All'&&items.length>8&&<button type="button" className="km-secondary fa-more-crops" onClick={()=>setExpanded(v=>!v)}>{expanded?'Show fewer crops':`Show all ${items.length} crop types`}</button>}</fieldset>
+}

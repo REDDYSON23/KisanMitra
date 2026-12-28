@@ -1,14 +1,14 @@
 export function classifyLocationError(error) {
-  if (error?.code === 1) return 'Location permission was denied. You can continue with a saved or manually entered farm location.';
-  if (error?.code === 2) return 'GPS location is unavailable. Check device location services or enter coordinates manually.';
-  if (error?.code === 3) return 'Location request timed out. Try again or use manual coordinates.';
+  if (error?.code === 1) return 'Location permission was denied. Search for your village or use a saved place.';
+  if (error?.code === 2) return 'GPS location is unavailable. Check device location services or search for your village.';
+  if (error?.code === 3) return 'Location request timed out. Try again or search for your village.';
   return error?.message || 'Location could not be determined. Manual location remains available.';
 }
 
 export function getBrowserPosition(options = {}) {
   return new Promise((resolve, reject) => {
     if (!globalThis.navigator?.geolocation) {
-      reject(new Error('Browser geolocation is not available. Use HTTPS or localhost, or enter a location manually.'));
+      reject(new Error('Browser geolocation is not available. Search for your village instead.'));
       return;
     }
     navigator.geolocation.getCurrentPosition(resolve, reject, {
@@ -22,7 +22,7 @@ export function getBrowserPosition(options = {}) {
 
 export function watchBrowserPosition(onPosition, onError, options = {}) {
   if (!globalThis.navigator?.geolocation) {
-    onError?.(new Error('Browser geolocation is not available. Use HTTPS or localhost, or enter a location manually.'));
+    onError?.(new Error('Browser geolocation is not available. Search for your village instead.'));
     return () => {};
   }
   const watchId = navigator.geolocation.watchPosition(onPosition, onError, {
@@ -60,4 +60,22 @@ export function searchSavedFarms(farms, query) {
   const normalized = String(query || '').trim().toLowerCase();
   if (!normalized) return farms;
   return farms.filter(farm => `${farm.label || ''} ${farm.village || ''} ${farm.mandal || ''} ${farm.district || ''} ${farm.state || ''}`.toLowerCase().includes(normalized));
+}
+
+export function distanceMeters(a,b){
+ if(![a?.latitude,a?.longitude,b?.latitude,b?.longitude].every(Number.isFinite))return Infinity;
+ const rad=x=>x*Math.PI/180;
+ const h=Math.sin(rad(b.latitude-a.latitude)/2)**2+Math.cos(rad(a.latitude))*Math.cos(rad(b.latitude))*Math.sin(rad(b.longitude-a.longitude)/2)**2;
+ return 6371000*2*Math.asin(Math.min(1,Math.sqrt(h)));
+}
+
+export async function getSmartPosition(fresh=false,get=getBrowserPosition){
+ try{
+  return await get({enableHighAccuracy:fresh,maximumAge:fresh?0:60000,timeout:fresh?15000:8000});
+ }catch(error){
+  if(error?.code===1)throw error;
+  // Retry only unavailable/timeout errors, never a denied permission.
+  if(error?.code===2||error?.code===3)return get({enableHighAccuracy:!fresh,maximumAge:60000,timeout:12000});
+  throw error;
+ }
 }

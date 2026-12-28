@@ -57,6 +57,7 @@ def test_gfs_requires_run_metadata_and_builds_init_and_valid_times():
     assert valid.lead_time_minutes == 60
     assert valid.cape_j_kg == 600
     assert valid.cin_j_kg == -20
+    assert provider.META_ENDPOINT.endswith("/ncep_gfs013/static/meta.json")
 
 
 def test_gfs_rejects_missing_model_initialization_metadata():

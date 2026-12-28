@@ -29,6 +29,8 @@ class ObservationBase(BaseModel):
 class WeatherObservation(ObservationBase):
     data_kind: Literal["observation", "forecast"] = "observation"
     forecast_valid_time: AwareDatetime | None = None
+    provider_retrieved_at: AwareDatetime | None = None
+    provider_cache_status: Literal["available","provider_cache","stale_fallback"] | None = None
     temperature_c: float | None = None
     relative_humidity_pct: float | None = Field(default=None, ge=0, le=100)
     precipitation_mm: float | None = Field(default=None, ge=0)

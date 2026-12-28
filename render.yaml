@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: kisanmitra
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        value: sqlite:///./data/kisanmitra.db
+      - key: FARM_DB_PATH
+        value: ./data/farms.sqlite3
+      - key: WEATHER_PROVIDER
+        value: open_meteo
+      - key: NWP_PROVIDER
+        value: noaa_gfs_via_open_meteo

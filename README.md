@@ -1,6 +1,22 @@
+> **Farmer workspace release:** See [Render deployment and verification](DEPLOY_RENDER.md) for the unified Docker service, accounts, forecasts, saved farms, forecast planning checks and data limitations. The new default workspace no longer shows simulated weather values.
+
 # KisanMitra AI
 
-KisanMitra AI is a responsive weather and farmer-advisory dashboard with a FastAPI data-ingestion foundation. The frontend retains the supplied dashboard design. A public Open-Meteo weather adapter and an Open-Meteo-hosted NOAA GFS adapter are implemented, but a successful live retrieval has not been verified from this development environment. Radar, satellite, lightning and IMD sources are not connected. No AI nowcast is generated. The built-in location sample grid is synthetic and labeled DEMO.
+## Current weather workspace (December 2026)
+
+KisanMitra provides a location-aware farm dashboard, provider model forecasts, animated recent radar playback, research-only echo association, NASA's curated severe-storm event paths, and direct IMD satellite imagery.
+
+- `/storms`: four actual recent RainViewer radar composite frames at regional zoom 7, with a play/pause timeline, selected-location marker, approximate mapped coverage and experimental sampled echo-centroid association. The generation timestamp is **not** a radar scan timestamp. No future track, thunderstorm severity or safe-weather determination is inferred from the rendered composite.
+- `/map` and `/radar`: location-aware recent radar imagery; the optional calibrated research fusion feed is separate.
+- `/satellite`: IMD's published Asia-sector images and optional animations (loaded directly from the source, with the image's own observation timestamp). These are not parsed into calibrated measurements.
+- `/lightning`: official IMD warning and Damini links plus local model weather context. Actual strike detections require an authorized feed; missing detections never imply safety.
+- `/nwp`, `/nowcast`, `/analysis`: location-specific model forecasts and separate specialist/research records. The Hyderabad rainfall baseline is experimental, not operationally validated.
+- `/crops`: animated crop illustrations, separate device/account farm records, field-specific forecasts and shortcuts to full weather and storm pages.
+
+Public imagery uses [RainViewer's personal/educational API](https://www.rainviewer.com/api.html) with attribution; global curated events use [NASA EONET](https://eonet.gsfc.nasa.gov/). The new same-origin endpoints `GET /api/v1/weather-live/radar?latitude=...&longitude=...` and `GET /api/v1/weather-live/storms` validate provider payloads, limit upstream requests and bound caches; unavailable sources return an explicit error rather than sample data. Auto-checks run while the page is visible. The service is intended for small/non-commercial educational use; verify usage terms and uptime needs before scaling. For Indian calibrated radar, measured lightning, official warning integration and scientific validation, follow the access options below.
+
+The remaining architecture details and provider-access survey below describe the earlier ingestion foundation; historical milestone statements about demo-only features do not describe this current release.
+
 
 ## Data architecture
 
@@ -143,11 +159,11 @@ These are documented integration candidates only. None has been connected or tes
 
 Satellite/IMD portal notes above describe published catalog/access policy, not verification that a machine-readable API exists for every listed dataset. Provider access and legal terms should be rechecked before deployment.
 
-## Current limitations
+## Remaining ingestion limitations (specialist feeds)
 
-- No real source is configured or connected. No real observations have been verified.
+- Specialist calibrated Indian observation feeds still require authorization and a verified adapter. Public composite radar imagery, local model forecasts and NASA catalog events are independent of this registry.
 - Generic JSON ingestion supports canonical endpoints; provider-specific adapters/mappings and actual source access still need to be supplied.
 - Ingestion is at-least-once on a fixed interval and on API requests. Retry backoff, retention/archival, high-volume queueing, PostGIS geometry operations, and concurrent multi-worker scheduler coordination are not implemented.
-- The dashboard's nowcast, alerts, map overlays, storm tracks, market prices, and demo lightning chart remain static demonstrations.
-- No model training or prediction is included in this milestone.
+- Research predictions and planning flags are not operationally validated; official emergency alerts and calibrated strike detections require authorized sources.
+- The market page and weather pages display actual provider data when available, and label unavailable or cached data.
 - Fusion aligns canonical point observations only. Radar mosaics, native satellite raster reprojection, optical flow and gap-filling are not implemented; missing values remain missing.

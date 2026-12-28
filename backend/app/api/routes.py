@@ -229,3 +229,24 @@ def get_observation_history(source_type: Literal["weather", "radar", "satellite"
         logger.exception("Could not read %s observation history", source_type)
         raise HTTPException(status_code=503, detail="Observation history is unavailable while persistent storage is offline.") from exc
     return {"source_type": source_type, "count": len(records), "records": records, "storage_status": "available"}
+
+@router.get("/storm-tracks")
+def storm_tracks(limit: int = Query(default=5000, ge=100, le=5000)):
+    from app.services.storms import associate
+    try:
+        records = repository.get_history("radar", limit)
+        rows = []
+        rejected = 0
+        for r in records:
+            try:
+                rows.append(RadarObservation.model_validate(r))
+            except ValueError:
+                rejected += 1
+    except Exception:
+        logger.exception("Radar history unavailable")
+        return {"mode":"unavailable","tracks":[],"message":"Radar history unavailable."}
+    tracks = associate(rows)
+    return {"mode":"research" if tracks else "unavailable", "tracks":tracks,
+            "input_count":len(rows), "rejected_count":rejected, "history_limit_reached":len(records)==limit,
+            "provider_name":registry.get("radar").metadata.provider_name, "coverage":registry.get("radar").metadata.geographic_coverage,
+            "message":"Radar reflectivity echo clusters, associated across recent frames. Projection assumes constant motion; no official warning or storm severity is inferred."}

@@ -23,8 +23,10 @@ def api_request(method, path, **kwargs):
 
 
 @pytest.fixture(autouse=True)
-def reset_provider_state(monkeypatch):
+def reset_provider_state(monkeypatch, tmp_path):
     """Keep API tests isolated from developer provider configuration and prior calls."""
+    monkeypatch.setenv("FARM_DB_PATH", str(tmp_path / "farms.sqlite3"))
+    monkeypatch.setenv("MARKET_DB_PATH", str(tmp_path / "market.sqlite3"))
     from app.api import routes
     from app import main as main_app
     from app.database import Database

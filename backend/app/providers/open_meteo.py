@@ -148,10 +148,11 @@ class OpenMeteoGFSProvider(ProviderAdapter):
     """Public Open-Meteo transport for the global NOAA GFS model fields.
 
     It is upstream NOAA GFS distributed by Open-Meteo, not a direct NOMADS
-    connection. Run metadata is required before any records are accepted.
+    connection. Run metadata is required before any records are accepted. The model update
+    metadata describes the provider-reported run, not a per-point run signature.
     """
     ENDPOINT = "https://api.open-meteo.com/v1/gfs"
-    META_ENDPOINT = "https://api.open-meteo.com/data/gfs_global/static/meta.json"
+    META_ENDPOINT = "https://api.open-meteo.com/data/ncep_gfs013/static/meta.json"
     VARIABLES = "cape,convective_inhibition,temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_direction_10m"
 
     def __init__(self, latitude=None, longitude=None, timeout=12):
@@ -181,7 +182,8 @@ class OpenMeteoGFSProvider(ProviderAdapter):
         availability_epoch = metadata.get("last_run_availability_time", init_epoch)
         if not isinstance(availability_epoch, (int, float)) or time.time() - availability_epoch > self.metadata.freshness_seconds:
             raise ProviderConnectionError("GFS model run metadata is stale; no current forecast will be presented as LIVE.")
-        init_time = datetime.fromtimestamp(init_epoch, timezone.utc).isoformat()
+        init_dt = datetime.fromtimestamp(init_epoch, timezone.utc)
+        init_time = init_dt.isoformat()
         params = urlencode({"latitude": latitude, "longitude": longitude, "models": "gfs_global", "hourly": self.VARIABLES,
                             "forecast_days": 2, "timezone": "GMT"})
         payload = self._get_json(f"{self.ENDPOINT}?{params}")
@@ -201,10 +203,12 @@ class OpenMeteoGFSProvider(ProviderAdapter):
                 valid_dt = valid_dt.astimezone(timezone.utc)
             except (TypeError, ValueError) as exc:
                 raise ProviderConnectionError("GFS response contained an invalid forecast valid time.") from exc
+            if valid_dt < init_dt:
+                continue  # Archived hours precede the advertised current run.
             record = {"latitude": payload.get("latitude", latitude), "longitude": payload.get("longitude", longitude),
                       "timestamp": init_time, "valid_time": valid_dt.isoformat(), "source": "noaa_gfs_via_open_meteo",
                       "model_name": "NOAA GFS global (distributed by Open-Meteo)",
-                      "lead_time_minutes": max(0, int((valid_dt - datetime.fromtimestamp(init_epoch, timezone.utc)).total_seconds() // 60)),
+                      "lead_time_minutes": int((valid_dt - init_dt).total_seconds() // 60),
                       "units": {}}
             for key, (field, unit) in mappings.items():
                 values = hourly.get(key)
