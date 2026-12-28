@@ -1,3 +1,5 @@
+> **Farmer workspace release:** See [Render deployment and verification](DEPLOY_RENDER.md) for the unified Docker service, accounts, forecasts, saved farms, forecast planning checks and data limitations. The new default workspace no longer shows simulated weather values.
+
 # KisanMitra AI
 
 KisanMitra AI is a responsive weather and farmer-advisory dashboard with a FastAPI data-ingestion foundation. The frontend retains the supplied dashboard design. A public Open-Meteo weather adapter and an Open-Meteo-hosted NOAA GFS adapter are implemented, but a successful live retrieval has not been verified from this development environment. Radar, satellite, lightning and IMD sources are not connected. No AI nowcast is generated. The built-in location sample grid is synthetic and labeled DEMO.

@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Literal
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
@@ -76,7 +76,7 @@ async def lifespan(_app: FastAPI):
         except asyncio.CancelledError:
             pass
 
-app = FastAPI(title="KisanMitra AI API", version="0.1.0", description="Nowcasting and farmer advisory API. Demo mode until providers are configured.", lifespan=lifespan)
+app = FastAPI(title="KisanMitra AI API", version="0.1.0", description="Provider weather forecasts, experimental analysis, and farmer planning. Not official warnings.", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
@@ -84,10 +84,15 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(data_router)
+from app.api.farms import router as farm_router, Point, forecast_response, attempt
+app.include_router(farm_router)
 
 @app.get("/", include_in_schema=False, response_class=HTMLResponse)
 def root():
     """Show a browser-friendly landing page for the API service."""
+    static_index = Path(os.getenv("FRONTEND_DIST", "dist")) / "index.html"
+    if static_index.is_file():
+        return FileResponse(static_index)
     return """<!doctype html>
 <html lang="en">
 <head>
@@ -143,9 +148,31 @@ def status():
     }
 
 @app.post("/api/v1/nowcast")
-def nowcast(location: Location):
-    return {"mode": "demo", "is_live": False, "model": None, "location": location.model_dump(), "issued_at": datetime.now(timezone.utc).isoformat(), "horizon_minutes": 180, "message": "No prediction generated: configure observation providers and a validated model."}
+def nowcast(location: Location, request: Request):
+    attempt("forecast:" + (request.client.host if request.client else "unknown"))
+    result = forecast_response(Point(latitude=location.latitude, longitude=location.longitude))
+    cutoff = datetime.now(timezone.utc).timestamp() + 180*60
+    result["rows"] = [r for r in result["rows"] if datetime.fromisoformat(r["forecast_valid_time"]).timestamp() <= cutoff]
+    from app.services.farm_weather import planning
+    result["planning"] = planning(result["rows"], "paddy")
+    return {**result, "mode": "provider_forecast", "is_live": False, "model": None,
+            "location": location.model_dump(), "horizon_minutes": 180,
+            "message": "Provider model forecast, not an independently trained or validated nowcast."}
 
 @app.get("/api/v1/advisories")
 def advisories(crop: Literal["paddy", "cotton", "maize", "chilli"] = "paddy"):
     return {"mode": "demo", "crop": crop, "items": [{"type": "example", "text": "Check drainage in low-lying fields before expected rain.", "verified": False}]}
+
+# Render / Docker: serve the built SPA from the same origin as the API.
+from pathlib import Path
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+frontend = Path(os.getenv("FRONTEND_DIST", "dist"))
+if (frontend / "index.html").is_file():
+    app.mount("/assets", StaticFiles(directory=frontend / "assets"), name="frontend-assets")
+    @app.get("/{page}", include_in_schema=False)
+    def spa(page: str):
+        from fastapi import HTTPException
+        if page not in {"map","radar","satellite","lightning","nwp","nowcast","storms","forecast","advisory","crops","irrigation","markets","livestock","alerts","community","analysis","sources","reports","settings"}:
+            raise HTTPException(404, "Page not found.")
+        return FileResponse(frontend / "index.html")

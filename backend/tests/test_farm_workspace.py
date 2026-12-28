@@ -1,0 +1,75 @@
+from datetime import datetime, timezone, timedelta
+from unittest.mock import patch
+from conftest import api_request
+from app.services.baseline import evaluate
+from app.services.farm_weather import planning
+from app.api.farms import password_hash
+
+def test_password_hash_salt():
+    a=password_hash("long-password")
+    b=password_hash("long-password")
+    assert a!=b and a==password_hash("long-password",a.split(":")[0])
+
+def test_account_farm_isolation_and_logout(tmp_path,monkeypatch):
+    monkeypatch.setenv("FARM_DB_PATH",str(tmp_path/"farms.db"))
+    def account(email):
+        r=api_request("POST","/api/v1/farm/register",json={"email":email,"password":"a-long-password"})
+        assert r.status_code==201,r.text
+        return {"Authorization":"Bearer "+r.json()["token"]}
+    a=account("a@example.org"); b=account("b@example.org")
+    r=api_request("POST","/api/v1/farm/farms",headers=a,json={"name":"Farm A","latitude":17,"longitude":78,"crop":"paddy"})
+    assert r.status_code==201,r.text
+    id=r.json()["id"]
+    assert api_request("GET","/api/v1/farm/farms",headers=b).json()==[]
+    assert api_request("DELETE",f"/api/v1/farm/farms/{id}",headers=b).status_code==404
+    assert api_request("GET","/api/v1/farm/farms",headers=a).json()[0]["id"]==id
+    assert api_request("POST","/api/v1/farm/logout",headers=a).status_code==204
+    assert api_request("GET","/api/v1/farm/farms",headers=a).status_code==401
+
+def test_rules_and_baseline():
+    assert planning([],"paddy")["rain_mm"] is None
+    r=planning([{"precipitation_mm":12,"wind_speed_m_s":9}],"maize")
+    assert r["flags"]==["rain","wind"]
+    t=datetime(2025,1,1,tzinfo=timezone.utc)
+    result=evaluate([(t+timedelta(hours=i),2.0) for i in range(30)])
+    assert result["persistence_mae_mm"]==0 and not result["operationally_validated"]
+
+def test_forecast_error_not_demo(tmp_path,monkeypatch):
+    from app.providers.base import ProviderConnectionError
+    monkeypatch.setenv("FARM_DB_PATH",str(tmp_path/"farms.db"))
+    with patch("app.api.farms.forecast",side_effect=ProviderConnectionError("offline")):
+        r=api_request("POST","/api/v1/farm/forecast",json={"latitude":17,"longitude":78})
+    assert r.status_code==503
+
+def test_forecast_filters_and_real_shape():
+    from app.services.farm_weather import forecast
+    now=datetime(2025,1,1,10,5,tzinfo=timezone.utc)
+    class Fake:
+        def fetch_records(self):
+            return [{"latitude":17,"longitude":78,"timestamp":t.isoformat(),"forecast_valid_time":t.isoformat(),"source":"fixture","units":{"precipitation_mm":"mm"},"data_kind":"forecast","precipitation_mm":2} for t in [now-timedelta(minutes=5),now+timedelta(minutes=55),now+timedelta(hours=25)]]
+    rows=forecast(17,78,now,Fake())
+    assert len(rows)==1 and rows[0]["precipitation_mm"]==2
+
+def test_storm_association():
+    from app.services.storms import associate
+    from app.schemas.observations import RadarObservation
+    now=datetime(2025,1,1,12,tzinfo=timezone.utc)
+    def point(t,lon):
+        return RadarObservation(latitude=17,longitude=lon,timestamp=t,source="fixture",product="reflectivity",units={"reflectivity_dbz":"dBZ"},reflectivity_dbz=45)
+    assert associate([point(now,78)],now)==[]
+    tracks=associate([point(now-timedelta(minutes=15),78),point(now,78.05)],now)
+    assert len(tracks)==1 and 20<tracks[0]["speed_kmh"]<25
+
+def test_saved_check_and_persisted_alert_dedup(tmp_path,monkeypatch):
+    monkeypatch.setenv("FARM_DB_PATH",str(tmp_path/"farms.db"))
+    r=api_request("POST","/api/v1/farm/register",json={"email":"farmer@example.org","password":"a-long-password"})
+    h={"Authorization":"Bearer "+r.json()["token"]}
+    farm=api_request("POST","/api/v1/farm/farms",headers=h,json={"name":"A","latitude":17,"longitude":78,"crop":"paddy"}).json()
+    with patch("app.api.farms.forecast",return_value=[{"precipitation_mm":12,"wind_speed_m_s":9}]):
+        for _ in range(2):
+            assert api_request("POST",f"/api/v1/farm/farms/{farm['id']}/check",headers=h).status_code==200
+    assert len(api_request("GET","/api/v1/farm/alerts",headers=h).json())==2
+    assert api_request("POST","/api/v1/farm/reports",headers=h,json={"description":"Drainage inspected"}).status_code==201
+    r=api_request("POST","/api/v1/farm/login",json={"email":"farmer@example.org","password":"a-long-password"})
+    assert r.status_code==200
+    assert len(api_request("GET","/api/v1/farm/reports",headers={"Authorization":"Bearer "+r.json()["token"]}).json())==1

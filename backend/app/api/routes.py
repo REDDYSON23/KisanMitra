@@ -229,3 +229,15 @@ def get_observation_history(source_type: Literal["weather", "radar", "satellite"
         logger.exception("Could not read %s observation history", source_type)
         raise HTTPException(status_code=503, detail="Observation history is unavailable while persistent storage is offline.") from exc
     return {"source_type": source_type, "count": len(records), "records": records, "storage_status": "available"}
+
+@router.get("/storm-tracks")
+def storm_tracks():
+    from app.services.storms import associate
+    try:
+        records = repository.get_history("radar", 500)
+        rows = [RadarObservation.model_validate(r) for r in records]
+    except Exception:
+        return {"mode":"unavailable","tracks":[],"message":"Radar history unavailable."}
+    tracks = associate(rows)
+    return {"mode":"experimental" if tracks else "unavailable", "tracks":tracks,
+            "message":"Experimental radar echo association, not validated storm tracks or official warnings."}

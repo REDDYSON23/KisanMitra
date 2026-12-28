@@ -1,7 +1,7 @@
 // An empty base uses Vite's same-origin /api proxy. Set VITE_API_BASE_URL only
 // when intentionally pointing at a separately hosted API.
 const REQUEST_TIMEOUT_MS = 15000;
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
+const API_BASE_URL = (import.meta.env?.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
 
 async function request(path, options = {}) {
   const controller = new AbortController();
@@ -32,8 +32,8 @@ export function getDataStatus() {
 
 export function getObservations(sourceType, coordinates = {}) {
   const params = new URLSearchParams();
-  if (Number.isFinite(Number(coordinates.latitude)) && coordinates.latitude !== '') params.set('latitude', coordinates.latitude);
-  if (Number.isFinite(Number(coordinates.longitude)) && coordinates.longitude !== '') params.set('longitude', coordinates.longitude);
+  if (coordinates.latitude != null && Number.isFinite(Number(coordinates.latitude)) && coordinates.latitude !== '') params.set('latitude', coordinates.latitude);
+  if (coordinates.longitude != null && Number.isFinite(Number(coordinates.longitude)) && coordinates.longitude !== '') params.set('longitude', coordinates.longitude);
   const suffix = params.size ? `?${params}` : '';
   if (!['weather', 'radar', 'satellite', 'lightning', 'nwp'].includes(sourceType)) throw new Error('Unknown observation source.');
   return request(`/api/v1/observations/${sourceType}${suffix}`);

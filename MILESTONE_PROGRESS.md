@@ -27,3 +27,11 @@ Updated: 2026-10-30
 - Backend tests: `py -3.15 -m pytest backend/tests -q`
 - Frontend production build: `node .\node_modules\vite\bin\vite.js build`
 - Latest checks: location and routing tests 10/10 passed; provider/ingestion/fusion tests 16/16 passed; frontend production build succeeded. `backend/tests/test_data_api.py` did not complete under Python 3.15 in this Windows environment because its asyncio test run stalled, so API/database tests remain unverified here.
+
+## Farmer workspace development update (2026-12-28)
+- Real Open-Meteo forecast endpoint and React workspace: live smoke test returned 24 forecast rows, with explicit source and no demo substitution.
+- Authenticated farm and personal journal CRUD (create/list/delete for farms; create/list for journals), manual forecast checks with stored flags, JSON report export.
+- Experimental radar echo association and chronological rainfall baseline evaluation; no actual scientific skill or operational detection claims.
+- Render unified Docker deployment and persistence instructions in DEPLOY_RENDER.md.
+- Frontend labels in English, Telugu and Hindi; technical messages and planning text remain English.
+- External data and validation remain required for official warnings, verified farm advice, ML, and operational storm tracking.
