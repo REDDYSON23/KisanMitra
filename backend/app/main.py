@@ -60,6 +60,15 @@ def _env_int(name: str, default: int) -> int:
         return default
 
 
+async def scheduled_market():
+    from app.services.market_prices import refresh,configured_states
+    while True:
+        for state in configured_states():
+            try:await asyncio.to_thread(refresh,state)
+            except Exception:logger.warning("Market snapshot check failed.")
+        await asyncio.sleep(3600)
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     try:
@@ -67,14 +76,12 @@ async def lifespan(_app: FastAPI):
     except Exception as exc:
         repository.database.mark_unavailable(exc)
     task = asyncio.create_task(scheduled_ingestion(), name="kisanmitra-ingestion")
+    market_task = asyncio.create_task(scheduled_market(), name="kisanmitra-market")
     try:
         yield
     finally:
-        task.cancel()
-        try:
-            await task
-        except asyncio.CancelledError:
-            pass
+        for worker in (task,market_task):worker.cancel()
+        await asyncio.gather(task,market_task,return_exceptions=True)
 
 app = FastAPI(title="KisanMitra AI API", version="0.1.0", description="Provider weather forecasts, experimental analysis, and farmer planning. Not official warnings.", lifespan=lifespan)
 app.add_middleware(
@@ -88,6 +95,10 @@ from app.api.farms import router as farm_router, Point, forecast_response, attem
 app.include_router(farm_router)
 from app.api.rainfall import router as rainfall_router
 app.include_router(rainfall_router)
+from app.api.locations import router as locations_router
+from app.api.market import router as market_router
+app.include_router(locations_router)
+app.include_router(market_router)
 
 @app.get("/", include_in_schema=False, response_class=HTMLResponse)
 def root():

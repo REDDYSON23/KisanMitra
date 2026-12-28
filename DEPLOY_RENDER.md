@@ -49,3 +49,10 @@ Indian deployment can use an authorized canonical `RADAR_API_URL` as before.
 Free Render instances sleep and lose local data, so continuous radar
 collection or reliable alerts are not supported on the free tier alone.
 See [RAINFALL_RADAR.md](RAINFALL_RADAR.md).
+
+## GPS, manual search and hourly market data
+- Browser GPS requests permission on entry; choose a place by name if denied. The location is shared by weather and research pages. A coarse GPS area name is attempted via Nominatim (OpenStreetMap attribution, rate-limited and cached; disable with REVERSE_GEOCODING=disabled). GPS coordinates are not saved unless a farm is explicitly saved.
+- Manual search uses Open-Meteo/GeoNames. Farm forecasts transparently fall back to MET Norway Locationforecast when Open-Meteo fails; individual records identify the actual provider. Respect both providers' published terms. The trained rainfall model cannot substitute MET forecast data for its required model input.
+- Market Prices follows the official data.gov.in dataset's own public download link hourly; validated published records are cached locally, with arrival dates, provenance, stale status, state/district/crop filters and CSV export. The source publishes daily, not hourly trades. No sample prices or credential are bundled. Optional DATA_GOV_IN_API_KEY enables the registered API, with MARKET_STATES (default Telangana,Andhra Pradesh) controlling scheduled state filters. Public download can cover all states present in the file.
+- Free Render instances may sleep or restart and lose local SQLite files, including accounts and market cache. Checks resume on wake. For continuous hourly background checks and durable accounts, use always-on compute and persistent storage; the free demonstration cannot guarantee 24/7 refresh.
+- Radar, NWP source-specific failures, official alerts and independent model validation remain separate from general model weather forecasts.

@@ -1,0 +1,14 @@
+import React,{useEffect,useRef,useState} from 'react';
+import {MapPin,Navigation,Search} from 'lucide-react';
+const base=(import.meta.env.VITE_API_BASE_URL??'').replace(/\/$/,'');
+export default function LocationPicker({location,point,meta,onGPS,onSelect}){
+ const [query,setQuery]=useState(''),[results,setResults]=useState([]),[busy,setBusy]=useState(false),[error,setError]=useState('');const request=useRef(null);
+ useEffect(()=>()=>request.current?.abort(),[]);
+ async function search(e){e.preventDefault();request.current?.abort();const controller=new AbortController();request.current=controller;setBusy(true);setError('');setResults([]);
+ try{const r=await fetch(base+'/api/v1/locations/search?'+new URLSearchParams({q:query.trim()}),{signal:controller.signal});const data=await r.json();if(!r.ok)throw Error(typeof data.detail==='string'?data.detail:'Location search unavailable');if(request.current!==controller)return;setResults(data.results??[]);if(!data.results?.length)setError('No matching place. Try the nearest town or district.');}
+ catch(e){if(e.name!=='AbortError'&&request.current===controller)setError(e.message);}finally{if(request.current===controller)setBusy(false);}}
+ const selected=Number.isFinite(point?.latitude)&&Number.isFinite(point?.longitude);
+ return <section className="card fw-card location-picker"><div className="location-current"><MapPin size={23}/><div><strong>{selected?location:'Select your farm location'}</strong><p>{selected?(meta.source==='gps'?'Device GPS · '+(meta.accuracy?Math.round(meta.accuracy)+' m accuracy':'location detected'):'Manually selected place'):meta.status}</p></div><button type="button" onClick={()=>{request.current?.abort();setBusy(false);setResults([]);setError('');onGPS();}}><Navigation size={16}/> Use GPS</button></div>
+ <form className="place-search" onSubmit={search}><label htmlFor="place-query">Search village, town or district</label><div><input id="place-query" value={query} onChange={e=>setQuery(e.target.value)} placeholder="e.g. Warangal, Nalgonda" minLength={2} maxLength={100} required/><button disabled={busy||query.trim().length<2}><Search size={16}/> {busy?'Searching…':'Search'}</button></div></form>
+ {meta.error&&<p role="status">{meta.error}</p>}{error&&<p role="alert">{error}</p>}{results.length>0&&<div className="place-results" aria-label="Location results">{results.map(p=><button key={p.id} type="button" onClick={()=>{onSelect(p);setResults([]);setQuery('');setError('');}}>{p.label}</button>)}</div>}<small>Location is shared with the weather service only when selected. GPS needs browser permission; approximate area naming uses <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>. Manual search is always optional.</small></section>;
+}

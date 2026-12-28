@@ -8,6 +8,7 @@ from .satellite import SatelliteProvider
 from .lightning import LightningProvider
 from .nwp import NWPProvider
 from .open_meteo import OpenMeteoWeatherProvider, OpenMeteoGFSProvider
+from .met_forecast import ResilientWeatherProvider
 
 SOURCE_TYPES = ("weather", "radar", "satellite", "lightning", "nwp")
 ADAPTERS = {
@@ -44,7 +45,7 @@ def provider_from_environment(source_type: str) -> ProviderAdapter:
     if (latitude is None) != (longitude is None):
         raise ValueError("OPEN_METEO_LATITUDE and OPEN_METEO_LONGITUDE must be configured together.")
     if source_type == "weather" and os.getenv("WEATHER_PROVIDER", "").strip().casefold() == "open_meteo":
-        return OpenMeteoWeatherProvider(latitude, longitude)
+        return ResilientWeatherProvider(latitude, longitude)
     if source_type == "nwp" and os.getenv("NWP_PROVIDER", "").strip().casefold() == "noaa_gfs_via_open_meteo":
         return OpenMeteoGFSProvider(latitude, longitude)
     if source_type == "radar" and os.getenv("RADAR_PROVIDER", "").strip().casefold() == "iem_nexrad_research":

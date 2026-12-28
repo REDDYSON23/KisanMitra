@@ -1,12 +1,12 @@
 """Forecast-based planning, not an official warning or trained nowcast."""
 from datetime import datetime, timezone, timedelta
 from math import isfinite
-from app.providers.open_meteo import OpenMeteoWeatherProvider
+from app.providers.met_forecast import ResilientWeatherProvider
 from app.schemas.observations import WeatherObservation
 
 def forecast(latitude, longitude, now=None, provider=None):
     now = now or datetime.now(timezone.utc)
-    provider = provider or OpenMeteoWeatherProvider(latitude, longitude)
+    provider = provider or ResilientWeatherProvider(latitude, longitude)
     raw = provider.fetch_records()
     rows = {}
     for item in raw:

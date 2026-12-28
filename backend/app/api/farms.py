@@ -148,7 +148,7 @@ def forecast_response(data):
         raise HTTPException(503, "Weather provider unavailable. No forecast substituted.")
     if not rows:
         raise HTTPException(503, "No usable future forecast received.")
-    return {"source":"Open-Meteo", "kind":"provider_model_forecast", "issued_at":datetime.now(timezone.utc).isoformat(),
+    return {"source":rows[0].get("source","Provider model forecast"), "kind":"provider_model_forecast", "issued_at":datetime.now(timezone.utc).isoformat(),
             "rows": rows, "planning": planning(rows,data.crop), "notice":"Experimental planning thresholds; not official warnings or validated agronomic advice."}
 
 @router.post("/forecast")
